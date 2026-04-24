@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# social-fe
 
-## Getting Started
+Frontend for Google SSO login flow using Next.js App Router and MUI.
 
-First, run the development server:
+## Local setup
+
+1. Create local env file.
+
+```bash
+cp .env.example .env.local
+```
+
+2. Ensure `.env.local` has backend auth base URL.
+
+```dotenv
+NEXT_PUBLIC_AUTH_API_URL=http://localhost:8080
+```
+
+3. Run dev server.
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Frontend architecture
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Zustand store: `store/auth-store.ts`
+- React Query hooks: `hooks/use-auth-mutations.ts`
+- API module: `lib/api/auth.ts` + `lib/api/http-client.ts`
+- Validation schema: `lib/validation/auth-schemas.ts`
 
-## Learn More
+## Auth form routes
 
-To learn more about Next.js, take a look at the following resources:
+- `/login`
+- `/register`
+- `/forgot`
+- `/reset-password`
+- `/loign` (compat redirect -> `/login`)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Google SSO flow
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. From home page, user clicks `Continue with Google`.
+2. Browser is redirected to backend endpoint `GET /api/auth/google`.
+3. Backend creates OAuth state and redirects to Google.
+4. Google redirects back to frontend callback page `GET /auth/google/callback`.
+5. Frontend callback page calls backend `GET /api/auth/google/callback?code=...&state=...`.
+6. Backend returns access/refresh token JSON.
 
-## Deploy on Vercel
+## Important note about callback location
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Do not put callback handling in `app/api`. In App Router, `app/api` is server route-handler code.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Use frontend route page instead:
+
+- `app/auth/google/callback/page.tsx`
+
+This avoids server-side route behavior when you need browser-side OAuth callback handling.
